@@ -5,6 +5,7 @@ require 'db.php';
 $stats = $pdo->query("SELECT * FROM estadisticas WHERE id = 1")->fetch(PDO::FETCH_ASSOC);
 $historial = $pdo->query("SELECT * FROM historial ORDER BY id DESC LIMIT 6")->fetchAll(PDO::FETCH_ASSOC);
 $ultima = $_SESSION['ultima_jugada'] ?? null;
+unset($_SESSION['ultima_jugada']);
 
 $iconos = [
     'piedra' => '✊',
@@ -81,7 +82,7 @@ $mensajes = [
             text-align: center;
             margin-bottom: 16px;
             border: 2px solid #334155;
-            min-height: 140px;
+            min-height: 150px;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -94,11 +95,28 @@ $mensajes = [
         }
         .combatiente {
             text-align: center;
+            min-width: 100px;
         }
         .mano-gigante {
-            font-size: 3.5rem;
+            font-size: 3.6rem;
             line-height: 1.1;
             display: block;
+        }
+        .cpu-sombra {
+            filter: brightness(0) invert(0.18) blur(6px);
+            opacity: 0.25;
+            transform: scale(0.8);
+            transition: filter 1.6s ease-out, opacity 1.6s ease-out, transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .cpu-revelada {
+            filter: brightness(1) invert(0) blur(0px);
+            opacity: 1;
+            transform: scale(1);
+        }
+        .cpu-label {
+            font-size: 12px;
+            color: #94a3b8;
+            transition: opacity 0.6s ease;
         }
         .vs {
             font-weight: 900;
@@ -108,6 +126,16 @@ $mensajes = [
         .resultado-texto {
             font-size: 1.2rem;
             font-weight: 800;
+            min-height: 28px;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .oculto-inicio {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        .visible-final {
+            opacity: 1;
+            transform: translateY(0);
         }
         .botones-juego {
             display: grid;
@@ -172,15 +200,15 @@ $mensajes = [
 
         <div class="marcador">
             <div>
-                <span class="stat-num" style="color:#34d399;"><?= (int)$stats['victorias'] ?></span>
+                <span class="stat-num" style="color:#34d399;" id="statVic"><?= (int)$stats['victorias'] ?></span>
                 <span class="stat-label">Victorias</span>
             </div>
             <div>
-                <span class="stat-num" style="color:#fbbf24;"><?= (int)$stats['empates'] ?></span>
+                <span class="stat-num" style="color:#fbbf24;" id="statEmp"><?= (int)$stats['empates'] ?></span>
                 <span class="stat-label">Empates</span>
             </div>
             <div>
-                <span class="stat-num" style="color:#fb7185;"><?= (int)$stats['derrotas'] ?></span>
+                <span class="stat-num" style="color:#fb7185;" id="statDer"><?= (int)$stats['derrotas'] ?></span>
                 <span class="stat-label">Derrotas</span>
             </div>
         </div>
@@ -199,11 +227,11 @@ $mensajes = [
                     </div>
                     <div class="vs">VS</div>
                     <div class="combatiente">
-                        <span class="mano-gigante"><?= $iconos[$ultima['cpu']] ?></span>
-                        <span style="font-size:12px; color:#94a3b8;">CPU (<?= ucfirst($ultima['cpu']) ?>)</span>
+                        <span class="mano-gigante cpu-sombra" id="manoCpu"><?= $iconos[$ultima['cpu']] ?></span>
+                        <span class="cpu-label" id="labelCpu">CPU pensando...</span>
                     </div>
                 </div>
-                <div class="resultado-texto" style="color: <?= $mensajes[$ultima['resultado']]['color'] ?>;">
+                <div class="resultado-texto oculto-inicio" id="textoResultado" style="color: <?= $mensajes[$ultima['resultado']]['color'] ?>;">
                     <?= $mensajes[$ultima['resultado']]['texto'] ?>
                 </div>
             <?php else: ?>
@@ -241,5 +269,28 @@ $mensajes = [
             </div>
         <?php endif; ?>
     </div>
+
+    <?php if ($ultima): ?>
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            const manoCpu = document.getElementById('manoCpu');
+            const labelCpu = document.getElementById('labelCpu');
+            const textoResultado = document.getElementById('textoResultado');
+            const nombreCpu = <?= json_encode('CPU (' . ucfirst($ultima['cpu']) . ')') ?>;
+
+            // 1. Empieza a emerger de la sombra lentamente
+            setTimeout(() => {
+                manoCpu.classList.add('cpu-revelada');
+            }, 150);
+
+            // 2. Cuando la jugada ya es visible, muestra el nombre y el resultado
+            setTimeout(() => {
+                labelCpu.textContent = nombreCpu;
+                textoResultado.classList.remove('oculto-inicio');
+                textoResultado.classList.add('visible-final');
+            }, 1750);
+        });
+    </script>
+    <?php endif; ?>
 </body>
 </html>
